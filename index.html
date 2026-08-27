@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tez Yozish — Uzbek Typing Test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B1A17;
+    --paper:#F2EDE1;
+    --paper-line:#E4DCC8;
+    --text-ink:#2B2A28;
+    --text-fade:#9a9382;
+    --brass:#C9A227;
+    --correct:#4C7A5E;
+    --error:#B33A3A;
+    --shadow: rgba(27,26,23,0.25);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--ink);
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(201,162,39,0.06), transparent 40%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 3px);
+    color:var(--paper);
+    font-family:'IBM Plex Sans', sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:40px 20px 80px;
+  }
+  header{
+    text-align:center;
+    margin-bottom:36px;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.28em;
+    text-transform:uppercase;
+    color:var(--brass);
+    margin-bottom:10px;
+  }
+  h1{
+    font-family:'Zilla Slab', serif;
+    font-weight:700;
+    font-size:clamp(36px, 6vw, 58px);
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  h1 em{
+    font-style:normal;
+    color:var(--brass);
+  }
+  .subtitle{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:#c8c0ab;
+    margin-top:10px;
+  }
+
+  .console{
+    width:100%;
+    max-width:820px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:14px;
+    flex-wrap:wrap;
+    gap:14px;
+  }
+  .durations{
+    display:flex;
+    gap:8px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+  }
+  .durations button{
+    background:transparent;
+    border:1px solid #4a4740;
+    color:#c8c0ab;
+    padding:7px 14px;
+    border-radius:3px;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .durations button:hover{ border-color:var(--brass); color:var(--brass); }
+  .durations button.active{
+    background:var(--brass);
+    border-color:var(--brass);
+    color:var(--ink);
+    font-weight:600;
+  }
+  .stats-live{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:14px;
+    color:var(--brass);
+    display:flex;
+    gap:22px;
+  }
+  .stats-live span b{
+    display:block;
+    font-size:22px;
+    color:var(--paper);
+    font-weight:600;
+  }
+  .stats-live span{
+    text-align:center;
+    color:#8e8879;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+  }
+
+  .carriage-track{
+    width:100%;
+    max-width:820px;
+    height:3px;
+    background:#3a372f;
+    border-radius:2px;
+    margin-bottom:0;
+    overflow:hidden;
+  }
+  .carriage-fill{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg, var(--brass), #e8c860);
+    transition:width .25s linear;
+  }
+
+  .paper{
+    width:100%;
+    max-width:820px;
+    background:var(--paper);
+    color:var(--text-ink);
+    border-radius:2px 2px 10px 10px;
+    padding:38px 40px;
+    box-shadow: 0 30px 60px var(--shadow), 0 2px 0 #000;
+    position:relative;
+    cursor:text;
+    background-image: repeating-linear-gradient(
+      transparent, transparent 30px, var(--paper-line) 31px
+    );
+  }
+  .paper::before{
+    content:"";
+    position:absolute;
+    top:0; left:46px;
+    width:1px; height:100%;
+    background:rgba(179,58,58,0.25);
+  }
+  .type-area{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:20px;
+    line-height:31px;
+    letter-spacing:0.01em;
+    white-space:pre-wrap;
+    word-wrap:break-word;
+    padding-left:6px;
+    outline:none;
+    user-select:none;
+  }
+  .type-area .char{ color:var(--text-fade); position:relative; }
+  .type-area .char.correct{ color:var(--text-ink); }
+  .type-area .char.incorrect{ color:var(--error); text-decoration:underline; text-decoration-color:var(--error); }
+  .type-area .char.current{ }
+  .type-area .char.current::before{
+    content:"";
+    position:absolute;
+    left:-1px; top:-2px;
+    width:2px; height:26px;
+    background:var(--brass);
+    animation:blink 1s step-start infinite;
+  }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  .hidden-input{
+    position:absolute;
+    opacity:0;
+    pointer-events:none;
+    width:1px; height:1px;
+  }
+
+  .hint{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:#8e8879;
+    text-align:center;
+    margin-top:16px;
+  }
+  .hint kbd{
+    background:#2c2a25;
+    border:1px solid #4a4740;
+    padding:2px 6px;
+    border-radius:3px;
+    color:var(--brass);
+  }
+
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(27,26,23,0.82);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:10;
+    padding:20px;
+  }
+  .overlay.show{ display:flex; }
+  .result-card{
+    background:var(--paper);
+    color:var(--text-ink);
+    border-radius:6px;
+    padding:44px 48px;
+    max-width:460px;
+    width:100%;
+    text-align:center;
+    box-shadow:0 40px 80px rgba(0,0,0,0.5);
+  }
+  .result-card .eyebrow2{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.24em;
+    text-transform:uppercase;
+    color:var(--correct);
+    margin-bottom:6px;
+  }
+  .result-wpm{
+    font-family:'Zilla Slab', serif;
+    font-weight:700;
+    font-size:76px;
+    line-height:1;
+    margin:8px 0 2px;
+  }
+  .result-wpm-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:#8a8474;
+    margin-bottom:26px;
+  }
+  .result-grid{
+    display:flex;
+    justify-content:center;
+    gap:34px;
+    margin-bottom:30px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .result-grid div b{
+    display:block;
+    font-size:24px;
+    color:var(--text-ink);
+  }
+  .result-grid div{
+    font-size:11px;
+    color:#8a8474;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+  }
+  .retry-btn{
+    background:var(--ink);
+    color:var(--paper);
+    border:none;
+    padding:13px 30px;
+    border-radius:4px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:14px;
+    font-weight:500;
+    cursor:pointer;
+    letter-spacing:0.02em;
+  }
+  .retry-btn:hover{ background:#333029; }
+
+  footer{
+    margin-top:50px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:#5f5b50;
+    text-align:center;
+  }
+</style>
+</head>
+<body>
+
+  <header>
+    <div class="eyebrow">Klaviaturangizni sinang</div>
+    <h1>Tez <em>Yozish</em></h1>
+    <div class="subtitle">O'zbek tilida yozish tezligingizni o'lchang — WPM va aniqlik ko'rsatkichi bilan</div>
+  </header>
+
+  <div class="console">
+    <div class="durations" id="durations">
+      <button data-t="15">15s</button>
+      <button data-t="30" class="active">30s</button>
+      <button data-t="60">60s</button>
+    </div>
+    <div class="stats-live">
+      <span><b id="liveTime">30</b>Soniya</span>
+      <span><b id="liveWpm">0</b>WPM</span>
+      <span><b id="liveAcc">100%</b>Aniqlik</span>
+    </div>
+  </div>
+
+  <div class="carriage-track"><div class="carriage-fill" id="carriageFill"></div></div>
+
+  <div class="paper" id="paperClick">
+    <div class="type-area" id="typeArea"></div>
+    <textarea class="hidden-input" id="hiddenInput" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+  </div>
+
+  <div class="hint">Yozishni boshlash uchun bosing yoki klaviaturada har qanday tugmani bosing · Qayta boshlash: <kbd>Tab</kbd></div>
+
+  <footer>tezyozish · o'zbekcha typing test</footer>
+
+  <div class="overlay" id="overlay">
+    <div class="result-card">
+      <div class="eyebrow2">Natija tayyor</div>
+      <div class="result-wpm" id="finalWpm">0</div>
+      <div class="result-wpm-label">so'z / daqiqa (WPM)</div>
+      <div class="result-grid">
+        <div><b id="finalAcc">0%</b>Aniqlik</div>
+        <div><b id="finalChars">0</b>Belgilar</div>
+        <div><b id="finalErrors">0</b>Xatolar</div>
+      </div>
+      <button class="retry-btn" id="retryBtn">Qayta urinish</button>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const SENTENCES = [
+    "Mehnat qilgan rohat qiladi mehnat qilmagan nochor qoladi",
+    "Bilim baxt manbai mehnat ulugvor ish hisoblanadi",
+    "Dostlik oltin xazina uni asrab avaylash kerak",
+    "Vatanni suymak har bir insonning burchidir",
+    "Kitob oqish inson ongini boyitadi va dunyoqarashini kengaytiradi",
+    "Har bir kun yangi imkoniyatlar bilan boshlanadi",
+    "Sabr tagi sariq oltin degan naql bejiz aytilmagan",
+    "Ilm cheksiz dengiz uni hech kim tugatolmaydi",
+    "Yaxshilik qilib daryoga tashla baliq bilmasa xoliq biladi",
+    "Til bilgan el biladi degan gap hikmatga toladir",
+    "Vaqtni behuda sarflama chunki u qaytmaydigan boylikdir",
+    "Har bir inson oz taqdirining memori hisoblanadi",
+    "Tinchlik eng katta nemat uni qadrlash lozim",
+    "Yoshlik davri hayotning eng qimmatli fursatidir",
+    "Insonning eng yaqin dosti bu uning kitobidir",
+    "Ona yurt beshigim uni asrash burchimdir",
+    "Mehnatsiz hech qanday muvaffaqiyatga erishib bolmaydi",
+    "Bugungi ishni ertaga qoldirma degan naql bor",
+    "Aql yoshda emas balki tajribada ekanini unutma",
+    "Har bir muvaffaqiyat ortida son sanoqsiz mehnat soatlari yotadi",
+    "Doston va ertaklar xalq donishmandligining kozgusidir",
+    "Bahor kelishi bilan bogʻlarda gullar ochila boshlaydi",
+    "Ustoz oldida bosh egmoq ilm oldida bosh egmoqdir",
+    "Kichik ishlarni puxta bajarish katta ishlarga yol ochadi",
+    "Doʻstga muhtoj boʻlmaslik uchun avval oʻzing doʻst bol"
+  ];
+
+  function buildWordPool(targetLen){
+    let words = [];
+    let pool = [...SENTENCES];
+    while(words.length < targetLen){
+      pool.sort(()=>Math.random()-0.5);
+      for(const s of pool){
+        words.push(...s.split(" "));
+      }
+    }
+    return words.slice(0, targetLen);
+  }
+
+  const typeArea = document.getElementById('typeArea');
+  const hiddenInput = document.getElementById('hiddenInput');
+  const paperClick = document.getElementById('paperClick');
+  const liveTime = document.getElementById('liveTime');
+  const liveWpm = document.getElementById('liveWpm');
+  const liveAcc = document.getElementById('liveAcc');
+  const carriageFill = document.getElementById('carriageFill');
+  const overlay = document.getElementById('overlay');
+  const durationsWrap = document.getElementById('durations');
+  const retryBtn = document.getElementById('retryBtn');
+
+  let duration = 30;
+  let timeLeft = duration;
+  let timerId = null;
+  let started = false;
+  let finished = false;
+  let target = "";
+  let typed = "";
+  let correctCount = 0;
+  let totalKeystrokes = 0;
+
+  function renderTarget(){
+    typeArea.innerHTML = "";
+    const frag = document.createDocumentFragment();
+    for(let i=0;i<target.length;i++){
+      const span = document.createElement('span');
+      span.className = 'char';
+      span.textContent = target[i];
+      frag.appendChild(span);
+    }
+    typeArea.appendChild(frag);
+  }
+
+  function newTest(){
+    clearInterval(timerId);
+    started = false;
+    finished = false;
+    typed = "";
+    correctCount = 0;
+    totalKeystrokes = 0;
+    timeLeft = duration;
+    const wordCount = Math.max(60, duration * 3);
+    target = buildWordPool(wordCount).join(" ");
+    renderTarget();
+    liveTime.textContent = timeLeft;
+    liveWpm.textContent = "0";
+    liveAcc.textContent = "100%";
+    carriageFill.style.width = "0%";
+    overlay.classList.remove('show');
+    hiddenInput.value = "";
+  }
+
+  function startTimer(){
+    if(started) return;
+    started = true;
+    timerId = setInterval(()=>{
+      timeLeft--;
+      liveTime.textContent = timeLeft;
+      const elapsed = duration - timeLeft;
+      updateLiveStats(elapsed);
+      if(timeLeft <= 0){
+        endTest();
+      }
+    }, 1000);
+  }
+
+  function updateLiveStats(elapsedSeconds){
+    const minutes = Math.max(elapsedSeconds, 1) / 60;
+    const wpm = Math.round((correctCount / 5) / minutes);
+    liveWpm.textContent = Math.max(wpm, 0);
+    const acc = totalKeystrokes > 0 ? Math.round((correctCount / totalKeystrokes) * 100) : 100;
+    liveAcc.textContent = acc + "%";
+  }
+
+  function endTest(){
+    clearInterval(timerId);
+    finished = true;
+    const minutes = duration / 60;
+    const wpm = Math.round((correctCount / 5) / minutes);
+    const acc = totalKeystrokes > 0 ? Math.round((correctCount / totalKeystrokes) * 100) : 100;
+    document.getElementById('finalWpm').textContent = Math.max(wpm,0);
+    document.getElementById('finalAcc').textContent = acc + "%";
+    document.getElementById('finalChars').textContent = typed.length;
+    document.getElementById('finalErrors').textContent = Math.max(totalKeystrokes - correctCount, 0);
+    overlay.classList.add('show');
+  }
+
+  function updateDisplay(){
+    const chars = typeArea.querySelectorAll('.char');
+    for(let i=0;i<chars.length;i++){
+      chars[i].classList.remove('correct','incorrect','current');
+      if(i < typed.length){
+        chars[i].classList.add(typed[i] === target[i] ? 'correct' : 'incorrect');
+      } else if(i === typed.length){
+        chars[i].classList.add('current');
+      }
+    }
+    const progress = Math.min((typed.length / target.length) * 100, 100);
+    carriageFill.style.width = progress + "%";
+  }
+
+  hiddenInput.addEventListener('input', (e)=>{
+    if(finished) return;
+    const val = hiddenInput.value;
+    if(val.length > typed.length){
+      const idx = val.length - 1;
+      totalKeystrokes++;
+      if(target[idx] === val[idx]) correctCount++;
+    }
+    typed = val;
+    if(!started && typed.length > 0){ startTimer(); }
+    updateDisplay();
+    if(typed.length >= target.length){
+      endTest();
+    }
+  });
+
+  hiddenInput.addEventListener('keydown', (e)=>{
+    if(e.key === 'Tab'){
+      e.preventDefault();
+      newTest();
+      hiddenInput.focus();
+    }
+  });
+
+  paperClick.addEventListener('click', ()=> hiddenInput.focus());
+  document.addEventListener('click', (e)=>{
+    if(!overlay.classList.contains('show')) hiddenInput.focus();
+  });
+
+  durationsWrap.addEventListener('click', (e)=>{
+    const btn = e.target.closest('button');
+    if(!btn) return;
+    [...durationsWrap.children].forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    duration = parseInt(btn.dataset.t, 10);
+    newTest();
+  });
+
+  retryBtn.addEventListener('click', ()=>{
+    newTest();
+    hiddenInput.focus();
+  });
+
+  newTest();
+  hiddenInput.focus();
+})();
+</script>
+</body>
+</html>
